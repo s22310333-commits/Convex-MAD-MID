@@ -1,5 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
+import { useQuery } from "convex/react"; // Import Convex
+import { api } from "../../convex/_generated/api"; // Import API
 import {
   SafeAreaView,
   ScrollView,
@@ -8,49 +10,20 @@ import {
   Text,
   TouchableOpacity,
   View,
+  ActivityIndicator
 } from 'react-native';
 import { BorderRadius, Colors, Shadows, Spacing } from '../../constants/theme';
 
 const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 
-// Data dummy, nanti tinggal ganti dgn backend
-// Format: { course, code, time, room, lecturer, color }
-// Warna diambil dari course di courses.tsx, biar konsisten
-const scheduleData: Record<string, Array<{
-  course: string;
-  code: string;
-  time: string;
-  room: string;
-  lecturer: string;
-  color: string;
-}>> = {
-  Monday: [
-    { course: 'Data Structures & Algorithms', code: 'CS201', time: '08:00 – 09:40', room: 'gk1-101', lecturer: 'Green Sandag', color: '#2563EB' },
-    { course: 'Object Oriented Programming', code: 'CS202', time: '10:00 – 11:40', room: 'gk1-103', lecturer: 'Green Mandias', color: '#7C3AED' },
-    { course: 'Database Systems', code: 'CS301', time: '13:00 – 14:40', room: 'gk2-104', lecturer: 'George Tangka', color: '#059669' },
-  ],
-  Tuesday: [
-    { course: 'Calculus II', code: 'MA201', time: '08:00 – 09:40', room: 'gk1-105', lecturer: 'Raissa Camilla', color: '#D97706' },
-    { course: 'Computer Networks', code: 'CS303', time: '10:00 – 11:40', room: 'gk2-108', lecturer: 'Green Sandag', color: '#DC2626' },
-  ],
-  Wednesday: [
-    { course: 'Data Structures & Algorithms', code: 'CS201', time: '08:00 – 09:40', room: 'gk1-102', lecturer: 'George Tangka', color: '#2563EB' },
-    { course: 'Software Engineering', code: 'CS304', time: '13:00 – 14:40', room: 'gk2-111', lecturer: 'Green Mandias', color: '#0891B2' },
-    { course: 'English for IT', code: 'EN201', time: '15:00 – 16:40', room: 'gk2-115', lecturer: 'Raissa Camilla', color: '#6D28D9' },
-  ],
-  Thursday: [
-    { course: 'Object Oriented Programming', code: 'CS202', time: '10:00 – 11:40', room: 'gk1-104', lecturer: 'Green Sandag', color: '#7C3AED' },
-    { course: 'Database Systems', code: 'CS301', time: '13:00 – 14:40', room: 'gk2-117', lecturer: 'George Tangka', color: '#059669' },
-  ],
-  Friday: [
-    { course: 'Calculus II', code: 'MA201', time: '08:00 – 09:40', room: 'gk1-101', lecturer: 'Raissa Camilla', color: '#D97706' },
-    { course: 'Computer Networks', code: 'CS303', time: '13:00 – 14:40', room: 'gk2-119', lecturer: 'Green Mandias', color: '#DC2626' },
-  ],
-};
-
 export default function ScheduleScreen() {
   const [selectedDay, setSelectedDay] = useState('Monday');
-  const classes = scheduleData[selectedDay] || [];
+
+  // --- AMBIL DATA DARI CONVEX ---
+  const allSchedules = useQuery(api.schedules.get);
+  
+  // Filter data berdasarkan hari, jika data belum ada kasi array kosong
+  const classes = allSchedules?.filter(cls => cls.day === selectedDay) || [];
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -60,7 +33,7 @@ export default function ScheduleScreen() {
         <Text style={styles.headerSubtitle}>Spring Semester 2025/2026</Text>
       </View>
 
-      {/* Day Selector */}
+      {/* Day Selector - Desain asli kamu */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -79,25 +52,31 @@ export default function ScheduleScreen() {
         ))}
       </ScrollView>
 
-      {/* Classes */}
+      {/* Classes - Desain asli kamu */}
       <ScrollView style={styles.list} showsVerticalScrollIndicator={false}>
         <Text style={styles.dayLabel}>{selectedDay}</Text>
-        {classes.length === 0 ? (
+        
+        {allSchedules === undefined ? (
+          <ActivityIndicator color={Colors.primary} style={{ marginTop: 20 }} />
+        ) : classes.length === 0 ? (
           <View style={styles.emptyContainer}>
             <Ionicons name="calendar-outline" size={48} color={Colors.textTertiary} />
             <Text style={styles.emptyText}>No classes this day</Text>
           </View>
         ) : (
           classes.map((cls, idx) => (
-            <View key={idx} style={styles.classCard}>
-              <View style={[styles.accent, { backgroundColor: cls.color }]} />
+            <View key={cls._id} style={styles.classCard}>
+              {/* Warna aksen biru sesuai desain original kamu */}
+              <View style={[styles.accent, { backgroundColor: '#2563EB' }]} />
               <View style={styles.classContent}>
                 <View style={styles.timeRow}>
-                  <Ionicons name="time-outline" size={14} color={cls.color} />
-                  <Text style={[styles.timeText, { color: cls.color }]}>{cls.time}</Text>
+                  <Ionicons name="time-outline" size={14} color={'#2563EB'} />
+                  <Text style={[styles.timeText, { color: '#2563EB' }]}>
+                    {cls.startTime} – {cls.endTime}
+                  </Text>
                 </View>
-                <Text style={styles.courseTitle}>{cls.course}</Text>
-                <Text style={styles.courseCode}>{cls.code}</Text>
+                <Text style={styles.courseTitle}>{cls.courseName}</Text>
+                <Text style={styles.courseCode}>{cls.courseCode}</Text>
                 <View style={styles.detailRow}>
                   <View style={styles.detailItem}>
                     <Ionicons name="location-outline" size={14} color={Colors.textTertiary} />
@@ -118,6 +97,7 @@ export default function ScheduleScreen() {
   );
 }
 
+// STYLES 100% SAMA DENGAN CODINGAN ASLI KAMU
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
@@ -235,3 +215,5 @@ const styles = StyleSheet.create({
     marginTop: Spacing.md,
   },
 });
+
+//yudi

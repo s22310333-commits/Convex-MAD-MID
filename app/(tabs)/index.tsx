@@ -1,5 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useQuery } from "convex/react";
+import { api } from "../../convex/_generated/api";
 import { useRouter } from 'expo-router';
 import React from 'react';
 import {
@@ -10,6 +12,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  ActivityIndicator
 } from 'react-native';
 import ActionCard from '../../components/ui/ActionCard';
 import SummaryCard from '../../components/ui/SummaryCard';
@@ -25,8 +28,17 @@ const quickActions = [
   { icon: 'notifications' as const, label: 'Notifications', route: '/notifications', color: '#7C3AED' },
 ];
 
+// Fungsi untuk memberi warna acak yang cantik pada pinggiran card jadwal
+const getAccentColor = (index: number) => {
+  const colors = ['#2563EB', '#7C3AED', '#059669', '#D97706', '#DC2626'];
+  return colors[index % colors.length];
+};
+
 export default function DashboardScreen() {
   const router = useRouter();
+  
+  // 1. Tarik data jadwal dari Convex Database
+  const mySchedules = useQuery(api.schedules.get);
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -56,7 +68,7 @@ export default function DashboardScreen() {
 
         {/* Summary Cards */}
         <View style={styles.summaryRow}>
-          <SummaryCard icon="today" title="Today's Classes" value="4" color="#2563EB" />
+          <SummaryCard icon="today" title="Today's Classes" value={mySchedules?.length ? mySchedules.length.toString() : "0"} color="#2563EB" />
           <SummaryCard icon="checkmark-circle" title="Attendance" value="92%" color="#059669" />
           <SummaryCard icon="document" title="Assignments" value="3" color="#D97706" />
           <SummaryCard icon="wallet" title="Tuition" value="Paid" color="#22C55E" />
@@ -70,32 +82,32 @@ export default function DashboardScreen() {
               <Text style={styles.seeAll}>See All</Text>
             </TouchableOpacity>
           </View>
-          <View style={styles.scheduleCard}>
-            <View style={[styles.scheduleAccent, { backgroundColor: '#2563EB' }]} />
-            <View style={styles.scheduleContent}>
-              <Text style={styles.scheduleTime}>08:00 – 09:40</Text>
-              <Text style={styles.scheduleCourse}>Data Structures & Algorithms</Text>
-              <View style={styles.scheduleInfoRow}>
-                <Ionicons name="location-outline" size={14} color={Colors.textTertiary} />
-                <Text style={styles.scheduleInfo}>GK2-119</Text>
-                <Ionicons name="person-outline" size={14} color={Colors.textTertiary} style={{ marginLeft: 12 }} />
-                <Text style={styles.scheduleInfo}>Raissa Camilla</Text>
+
+          {/* 2. Looping data dari database untuk membuat Card Jadwal */}
+          {mySchedules === undefined ? (
+             // Jika data belum selesai di-load, tampilkan animasi loading
+            <ActivityIndicator size="large" color={Colors.primary} style={{ marginVertical: 20 }} />
+          ) : mySchedules.length === 0 ? (
+            // Jika data kosong
+            <Text style={{ textAlign: 'center', color: Colors.textTertiary, marginVertical: 20 }}>No classes today!</Text>
+          ) : (
+            // Jika data ada, render masing-masing card
+            mySchedules.slice(0, 3).map((schedule, index) => ( // Hanya tampilkan max 3 jadwal di Home
+              <View key={schedule._id} style={styles.scheduleCard}>
+                <View style={[styles.scheduleAccent, { backgroundColor: getAccentColor(index) }]} />
+                <View style={styles.scheduleContent}>
+                  <Text style={styles.scheduleTime}>{schedule.startTime} – {schedule.endTime}</Text>
+                  <Text style={styles.scheduleCourse}>{schedule.courseName}</Text>
+                  <View style={styles.scheduleInfoRow}>
+                    <Ionicons name="location-outline" size={14} color={Colors.textTertiary} />
+                    <Text style={styles.scheduleInfo}>{schedule.room}</Text>
+                    <Ionicons name="person-outline" size={14} color={Colors.textTertiary} style={{ marginLeft: 12 }} />
+                    <Text style={styles.scheduleInfo}>{schedule.lecturer}</Text>
+                  </View>
+                </View>
               </View>
-            </View>
-          </View>
-          <View style={styles.scheduleCard}>
-            <View style={[styles.scheduleAccent, { backgroundColor: '#7C3AED' }]} />
-            <View style={styles.scheduleContent}>
-              <Text style={styles.scheduleTime}>10:00 – 11:40</Text>
-              <Text style={styles.scheduleCourse}>Object Oriented Programming</Text>
-              <View style={styles.scheduleInfoRow}>
-                <Ionicons name="location-outline" size={14} color={Colors.textTertiary} />
-                <Text style={styles.scheduleInfo}>GK1-205</Text>
-                <Ionicons name="person-outline" size={14} color={Colors.textTertiary} style={{ marginLeft: 12 }} />
-                <Text style={styles.scheduleInfo}>Prof. Liem</Text>
-              </View>
-            </View>
-          </View>
+            ))
+          )}
         </View>
 
         {/* Quick Actions */}
@@ -240,3 +252,5 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
 });
+
+//yudi
